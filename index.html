@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIM Data Lookup | Matrix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --matrix-green: #00ff41;
+      --matrix-purple: #9d00ff;
+      --matrix-dark: #0a0a0a;
+      --matrix-darker: #050505;
+    }
+    
+    body {
+      background: linear-gradient(135deg, var(--matrix-darker) 0%, var(--matrix-dark) 50%, #1a0a2e 100%);
+      font-family: 'Courier New', monospace;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      color: white;
+    }
+    
+    /* Matrix code rain effect */
+    .matrix-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+      opacity: 0.1;
+    }
+    
+    .matrix-char {
+      position: absolute;
+      color: var(--matrix-green);
+      font-size: 14px;
+      animation: matrix-fall linear infinite;
+    }
+    
+    @keyframes matrix-fall {
+      0% { transform: translateY(-100px); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(100vh); opacity: 0; }
+    }
+    
+    .card {
+      background: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(157, 0, 255, 0.3);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7),
+                  0 0 20px rgba(157, 0, 255, 0.2);
+    }
+    
+    .result-card {
+      background: linear-gradient(135deg, rgba(15, 15, 15, 0.9) 0%, rgba(30, 10, 50, 0.9) 100%);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(157, 0, 255, 0.4);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5),
+                  0 0 15px rgba(157, 0, 255, 0.1);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(157, 0, 255, 0.1), transparent);
+      transition: left 0.7s ease;
+    }
+    
+    .result-card:hover::before {
+      left: 100%;
+    }
+    
+    .result-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.7),
+                  0 0 25px rgba(157, 0, 255, 0.3);
+      border-color: rgba(157, 0, 255, 0.6);
+    }
+    
+    .spinner {
+      border: 3px solid rgba(157, 0, 255, 0.2);
+      border-top: 3px solid var(--matrix-purple);
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 12px;
+      box-shadow: 0 0 10px rgba(157, 0, 255, 0.5);
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .glow {
+      box-shadow: 0 0 15px rgba(157, 0, 255, 0.6);
+    }
+    
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(157, 0, 255, 0.6); }
+      70% { box-shadow: 0 0 0 15px rgba(157, 0, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(157, 0, 255, 0); }
+    }
+    
+    .input-field {
+      background: rgba(20, 20, 20, 0.8);
+      border: 1px solid rgba(157, 0, 255, 0.4);
+      transition: all 0.3s ease;
+      color: white;
+      font-family: 'Courier New', monospace;
+    }
+    
+    .input-field:focus {
+      background: rgba(30, 30, 30, 0.9);
+      border-color: rgba(157, 0, 255, 0.7);
+      box-shadow: 0 0 0 3px rgba(157, 0, 255, 0.3);
+    }
+    
+    .search-btn {
+      background: linear-gradient(135deg, var(--matrix-purple) 0%, #6a00cc 100%);
+      box-shadow: 0 4px 15px rgba(157, 0, 255, 0.4);
+      transition: all 0.3s ease;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    
+    .search-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(157, 0, 255, 0.6);
+      background: linear-gradient(135deg, #ad20ff 0%, #7a0ce6 100%);
+    }
+    
+    .copy-btn {
+      background: rgba(30, 30, 30, 0.8);
+      border: 1px solid rgba(157, 0, 255, 0.5);
+      transition: all 0.3s ease;
+      font-family: 'Courier New', monospace;
+    }
+    
+    .copy-btn:hover {
+      background: rgba(157, 0, 255, 0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 0 10px rgba(157, 0, 255, 0.3);
+    }
+    
+    .floating {
+      animation: floating 3s ease-in-out infinite;
+    }
+    
+    @keyframes floating {
+      0% { transform: translate(0, 0px); }
+      50% { transform: translate(0, -10px); }
+      100% { transform: translate(0, 0px); }
+    }
+    
+    .scan-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--matrix-purple), transparent);
+      animation: scan 3s linear infinite;
+      opacity: 0.7;
+    }
+    
+    @keyframes scan {
+      0% { top: 0%; }
+      100% { top: 100%; }
+    }
+    
+    .terminal-text {
+      color: var(--matrix-green);
+      text-shadow: 0 0 5px var(--matrix-green);
+    }
+    
+    .data-point {
+      position: relative;
+      padding-left: 1.5rem;
+    }
+    
+    .data-point::before {
+      content: '>';
+      position: absolute;
+      left: 0;
+      color: var(--matrix-purple);
+      font-weight: bold;
+    }
+    
+    .glitch {
+      position: relative;
+    }
+    
+    .glitch::before,
+    .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    
+    .glitch::before {
+      left: 2px;
+      text-shadow: -2px 0 #ff00c1;
+      clip: rect(44px, 450px, 56px, 0);
+      animation: glitch-anim 5s infinite linear alternate-reverse;
+    }
+    
+    .glitch::after {
+      left: -2px;
+      text-shadow: -2px 0 #00fff9;
+      clip: rect(44px, 450px, 56px, 0);
+      animation: glitch-anim2 5s infinite linear alternate-reverse;
+    }
+    
+    @keyframes glitch-anim {
+      0% { clip: rect(42px, 9999px, 44px, 0); }
+      5% { clip: rect(12px, 9999px, 59px, 0); }
+      10% { clip: rect(48px, 9999px, 29px, 0); }
+      15% { clip: rect(42px, 9999px, 73px, 0); }
+      20% { clip: rect(63px, 9999px, 27px, 0); }
+      25% { clip: rect(34px, 9999px, 55px, 0); }
+      30% { clip: rect(86px, 9999px, 73px, 0); }
+      35% { clip: rect(20px, 9999px, 20px, 0); }
+      40% { clip: rect(26px, 9999px, 60px, 0); }
+      45% { clip: rect(25px, 9999px, 66px, 0); }
+      50% { clip: rect(57px, 9999px, 98px, 0); }
+      55% { clip: rect(5px, 9999px, 46px, 0); }
+      60% { clip: rect(82px, 9999px, 31px, 0); }
+      65% { clip: rect(54px, 9999px, 27px, 0); }
+      70% { clip: rect(28px, 9999px, 99px, 0); }
+      75% { clip: rect(45px, 9999px, 69px, 0); }
+      80% { clip: rect(23px, 9999px, 85px, 0); }
+      85% { clip: rect(54px, 9999px, 84px, 0); }
+      90% { clip: rect(45px, 9999px, 47px, 0); }
+      95% { clip: rect(37px, 9999px, 20px, 0); }
+      100% { clip: rect(4px, 9999px, 91px, 0); }
+    }
+    
+    @keyframes glitch-anim2 {
+      0% { clip: rect(65px, 9999px, 100px, 0); }
+      5% { clip: rect(52px, 9999px, 74px, 0); }
+      10% { clip: rect(79px, 9999px, 85px, 0); }
+      15% { clip: rect(75px, 9999px, 5px, 0); }
+      20% { clip: rect(67px, 9999px, 61px, 0); }
+      25% { clip: rect(14px, 9999px, 79px, 0); }
+      30% { clip: rect(1px, 9999px, 66px, 0); }
+      35% { clip: rect(86px, 9999px, 30px, 0); }
+      40% { clip: rect(23px, 9999px, 98px, 0); }
+      45% { clip: rect(85px, 9999px, 72px, 0); }
+      50% { clip: rect(71px, 9999px, 75px, 0); }
+      55% { clip: rect(2px, 9999px, 48px, 0); }
+      60% { clip: rect(30px, 9999px, 16px, 0); }
+      65% { clip: rect(59px, 9999px, 50px, 0); }
+      70% { clip: rect(41px, 9999px, 62px, 0); }
+      75% { clip: rect(2px, 9999px, 82px, 0); }
+      80% { clip: rect(47px, 9999px, 73px, 0); }
+      85% { clip: rect(3px, 9999px, 27px, 0); }
+      90% { clip: rect(26px, 9999px, 55px, 0); }
+      95% { clip: rect(42px, 9999px, 97px, 0); }
+      100% { clip: rect(38px, 9999px, 49px, 0); }
+    }
+    
+    .hacker-text {
+      font-family: 'Courier New', monospace;
+      background: linear-gradient(90deg, var(--matrix-green), var(--matrix-purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6">
+  <!-- Matrix Background -->
+  <div class="matrix-bg" id="matrixBg"></div>
+  
+  <!-- Scan Line -->
+  <div class="scan-line"></div>
+  
+  <div class="w-full max-w-3xl card rounded-2xl p-8 relative overflow-hidden">
+    <!-- Background decoration -->
+    <div class="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-purple-500/10 blur-xl"></div>
+    <div class="absolute -bottom-24 -left-24 w-48 h-48 rounded-full bg-purple-900/20 blur-xl"></div>
+    
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-purple-900 to-black mb-4 floating glow">
+        <i class="fas fa-satellite-dish text-purple-400 text-3xl"></i>
+      </div>
+      <h1 class="text-4xl font-bold hacker-text mb-2 glitch" data-text="— 𝙋𝙍𝙊𝙁𝙀𝙎𝙎𝙊𝙍-𝙋𝘼𝙍𝙄">— 𝙋𝙍𝙊𝙁𝙀𝙎𝙎𝙊𝙍-𝙋𝘼𝙍𝙄</h1>
+      <p class="text-gray-400 font-mono">ACCESSING SIM DATABASE... READY FOR QUERY</p>
+    </div>
+
+    <!-- Search Section -->
+    <div class="mb-6">
+      <div class="flex flex-col sm:flex-row gap-4 mb-4">
+        <div class="flex-1">
+          <div class="relative">
+            <input id="phoneInput" type="text" placeholder="03XXXXXXXXX"
+              class="w-full px-4 py-4 rounded-xl input-field text-white placeholder-gray-500 focus:outline-none font-mono text-lg">
+            <div class="absolute right-3 top-3 text-purple-400">
+              <i class="fas fa-mobile-alt text-xl"></i>
+            </div>
+          </div>
+        </div>
+        <button id="searchBtn"
+          class="px-8 py-4 rounded-xl search-btn text-white font-bold flex items-center justify-center gap-2 pulse text-lg">
+          <i class="fas fa-search"></i>
+          INITIATE SCAN
+        </button>
+      </div>
+
+      <p id="phoneError" class="text-red-400 font-medium hidden text-center bg-red-900/30 py-3 rounded-lg border border-red-700/50 font-mono">
+        <i class="fas fa-exclamation-triangle mr-2"></i>ERROR: PLEASE ENTER A VALID PHONE NUMBER!
+      </p>
+    </div>
+
+    <!-- Loading Area -->
+    <div id="loadingArea" class="hidden text-center mt-8">
+      <div class="spinner"></div>
+      <p class="text-white text-xl font-bold mt-4 font-mono terminal-text">SCANNING DATABASE...</p>
+      <p class="text-gray-400 mt-2 font-mono">DECRYPTING SECURED DATA STREAMS</p>
+      <div class="mt-6 w-full bg-gray-800 rounded-full h-2.5">
+        <div class="bg-purple-600 h-2.5 rounded-full animate-pulse" style="width: 45%"></div>
+      </div>
+    </div>
+
+    <!-- Results Area -->
+    <div id="resultArea" class="space-y-6 mt-6"></div>
+  </div>
+
+  <script>
+    // Matrix background effect
+    function createMatrix() {
+      const matrixBg = document.getElementById('matrixBg');
+      const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+      
+      for (let i = 0; i < 50; i++) {
+        const matrixChar = document.createElement('div');
+        matrixChar.className = 'matrix-char';
+        matrixChar.textContent = chars[Math.floor(Math.random() * chars.length)];
+        matrixChar.style.left = Math.random() * 100 + 'vw';
+        matrixChar.style.animationDuration = (Math.random() * 5 + 3) + 's';
+        matrixChar.style.animationDelay = Math.random() * 5 + 's';
+        matrixBg.appendChild(matrixChar);
+      }
+    }
+    
+    createMatrix();
+
+    const searchBtn = document.getElementById("searchBtn");
+    const phoneInput = document.getElementById("phoneInput");
+    const phoneError = document.getElementById("phoneError");
+    const loadingArea = document.getElementById("loadingArea");
+    const resultArea = document.getElementById("resultArea");
+
+    searchBtn.addEventListener("click", async () => {
+      const phone = phoneInput.value.trim();
+      if (!phone) {
+        phoneError.classList.remove("hidden");
+        return;
+      }
+      
+      // Validate phone number format
+      const phoneRegex = /^(03\d{9}|[79]\d{8})$/;
+      if (!phoneRegex.test(phone)) {
+        phoneError.textContent = "ERROR: INVALID FORMAT (03XXXXXXXXX OR 7XXXXXXXX OR 9XXXXXXXX)";
+        phoneError.classList.remove("hidden");
+        return;
+      }
+      
+      phoneError.classList.add("hidden");
+      resultArea.innerHTML = "";
+      loadingArea.classList.remove("hidden");
+
+      let apiURL = "";
+      if (phone.startsWith("03")) {
+        apiURL = `https://legendxdata.site/Api/simdata.php?phone=92${phone.slice(1)}`;
+      } else if (phone.startsWith("7") || phone.startsWith("9")) {
+        apiURL = `https://legendxdata.site/ind.php?number=${phone}`;
+      } else {
+        resultArea.innerHTML = `<div class="p-4 rounded-xl bg-yellow-900/30 border border-yellow-700/50 text-yellow-300 text-center font-mono">
+          <i class="fas fa-exclamation-triangle mr-2"></i>INVALID NUMBER FORMAT
+        </div>`;
+        loadingArea.classList.add("hidden");
+        return;
+      }
+
+      try {
+        const proxyURL = `https://api.allorigins.win/get?url=${encodeURIComponent(apiURL)}`;
+        const response = await fetch(proxyURL);
+        const proxyData = await response.json();
+        const data = JSON.parse(proxyData.contents);
+        loadingArea.classList.add("hidden");
+
+        if (data.records && data.records.length > 0) {
+          data.records.forEach(record => {
+            const card = document.createElement("div");
+            card.className = "result-card p-6 rounded-xl text-white font-mono";
+            card.innerHTML = `
+              <div class="flex items-center justify-between mb-6 pb-4 border-b border-purple-500/30">
+                <h3 class="text-xl font-bold flex items-center gap-2 terminal-text">
+                  <i class="fas fa-user-secret"></i>
+                  USER DATA PROFILE
+                </h3>
+                <span class="px-3 py-1 rounded-full bg-green-900/30 text-green-300 text-sm font-medium border border-green-700/50">
+                  <i class="fas fa-shield-alt mr-1"></i>VERIFIED
+                </span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="flex items-center gap-4 data-point">
+                  <div class="w-12 h-12 rounded-full bg-purple-900/30 flex items-center justify-center border border-purple-700/50">
+                    <i class="fas fa-user text-purple-400"></i>
+                  </div>
+                  <div>
+                    <p class="text-gray-400 text-sm">IDENTITY</p>
+                    <p class="font-bold text-white text-lg">${record.Name || "DATA ENCRYPTED"}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4 data-point">
+                  <div class="w-12 h-12 rounded-full bg-blue-900/30 flex items-center justify-center border border-blue-700/50">
+                    <i class="fas fa-mobile-alt text-blue-400"></i>
+                  </div>
+                  <div>
+                    <p class="text-gray-400 text-sm">MOBILE SIGNAL</p>
+                    <p class="font-bold text-white text-lg">${record.Mobile || "N/A"}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4 data-point">
+                  <div class="w-12 h-12 rounded-full bg-green-900/30 flex items-center justify-center border border-green-700/50">
+                    <i class="fas fa-globe-americas text-green-400"></i>
+                  </div>
+                  <div>
+                    <p class="text-gray-400 text-sm">GEO-LOCATION</p>
+                    <p class="font-bold text-white text-lg">${record.Country || "N/A"}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4 data-point">
+                  <div class="w-12 h-12 rounded-full bg-yellow-900/30 flex items-center justify-center border border-yellow-700/50">
+                    <i class="fas fa-id-card text-yellow-400"></i>
+                  </div>
+                  <div>
+                    <p class="text-gray-400 text-sm">IDENTIFICATION</p>
+                    <p class="font-bold text-white text-lg">${record.CNIC || "ENCRYPTED"}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-6 flex items-center gap-4 data-point">
+                <div class="w-12 h-12 rounded-full bg-red-900/30 flex items-center justify-center border border-red-700/50">
+                  <i class="fas fa-map-marker-alt text-red-400"></i>
+                </div>
+                <div class="flex-1">
+                  <p class="text-gray-400 text-sm">RESIDENCE COORDINATES</p>
+                  <p class="font-bold text-white text-lg">${record.Address || "LOCATION ENCRYPTED"}</p>
+                </div>
+              </div>
+              <div class="mt-8 flex justify-end">
+                <button onclick="copyDetails(this)" class="copy-btn px-5 py-3 rounded-lg text-white flex items-center gap-2 font-bold">
+                  <i class="fas fa-download"></i> EXTRACT DATA
+                </button>
+              </div>
+            `;
+            resultArea.appendChild(card);
+          });
+        } else {
+          resultArea.innerHTML = `<div class="p-6 rounded-xl bg-red-900/30 border border-red-700/50 text-center font-mono">
+            <i class="fas fa-skull-crossbones text-red-400 text-4xl mb-3"></i>
+            <p class="text-red-300 font-bold text-xl mb-2">DATA STREAM INTERRUPTED</p>
+            <p class="text-gray-400">NO RECORDS FOUND FOR THE PROVIDED SIGNATURE</p>
+          </div>`;
+        }
+      } catch (error) {
+        console.error(error);
+        loadingArea.classList.add("hidden");
+        resultArea.innerHTML = `<div class="p-6 rounded-xl bg-red-900/30 border border-red-700/50 text-center font-mono">
+          <i class="fas fa-exclamation-triangle text-red-400 text-4xl mb-3"></i>
+          <p class="text-red-300 font-bold text-xl mb-2">CONNECTION FAILED</p>
+          <p class="text-gray-400">UNABLE TO ACCESS DATABASE. TRY AGAIN LATER.</p>
+        </div>`;
+      }
+    });
+
+    function copyDetails(btn) {
+      const card = btn.closest('.result-card');
+      const name = card.querySelector('div:nth-child(2) > div:nth-child(1) p:nth-child(2)').textContent;
+      const mobile = card.querySelector('div:nth-child(2) > div:nth-child(2) p:nth-child(2)').textContent;
+      const country = card.querySelector('div:nth-child(2) > div:nth-child(3) p:nth-child(2)').textContent;
+      const cnic = card.querySelector('div:nth-child(2) > div:nth-child(4) p:nth-child(2)').textContent;
+      const address = card.querySelector('div:nth-child(3) p:nth-child(2)').textContent;
+      
+      const text = `IDENTITY: ${name}\nMOBILE: ${mobile}\nGEO-LOCATION: ${country}\nIDENTIFICATION: ${cnic}\nRESIDENCE: ${address}`;
+      
+      navigator.clipboard.writeText(text);
+      
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-check-double"></i> DATA COPIED!';
+      btn.classList.add('bg-green-900/30', 'border-green-700/50');
+      
+      setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.classList.remove('bg-green-900/30', 'border-green-700/50');
+      }, 2000);
+    }
+    
+    // Add input validation as user types
+    phoneInput.addEventListener('input', () => {
+      if (phoneInput.value.trim()) {
+        phoneError.classList.add('hidden');
+      }
+    });
+    
+    // Add Enter key support
+    phoneInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        searchBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
